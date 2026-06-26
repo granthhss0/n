@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRIDIRON BLITZ — Arcade Football</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #FFD700;
+    --gold-dark: #B8860B;
+    --green-field: #2D7A3A;
+    --green-light: #3A9649;
+    --white: #F0F0F0;
+    --bg-dark: #0A0A14;
+    --bg-panel: #12121E;
+    --accent-red: #E63B2E;
+    --accent-blue: #2E5EE6;
+    --hud-bg: rgba(10,10,20,0.85);
+    --font-hud: 'Orbitron', monospace;
+    --font-body: 'Rajdhani', sans-serif;
+  }
+
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-dark);
+    font-family: var(--font-body);
+    color: var(--white);
+    user-select: none;
+  }
+
+  #gameWrapper {
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 50;
+    transition: opacity .35s ease;
+  }
+  .screen.hidden { opacity: 0; pointer-events: none; }
+
+  /* ── TITLE SCREEN ── */
+  #titleScreen {
+    background: radial-gradient(ellipse at 50% 30%, #1a1a3e 0%, #0A0A14 70%);
+    overflow: hidden;
+  }
+  #titleScreen .stars {
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 70%, rgba(255,255,255,.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 50%, rgba(255,255,255,.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 80%, rgba(255,255,255,.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 20%, rgba(255,255,255,.4) 0%, transparent 100%);
+  }
+  .title-logo {
+    font-family: var(--font-hud); font-size: clamp(2.5rem, 8vw, 5rem);
+    font-weight: 900; letter-spacing: .12em;
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #FFD700 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 30px rgba(255,215,0,.5));
+    animation: titlePulse 3s ease-in-out infinite;
+    position: relative; z-index: 2;
+  }
+  .title-sub {
+    font-family: var(--font-body); font-size: clamp(.9rem, 2.5vw, 1.3rem);
+    letter-spacing: .4em; color: rgba(255,255,255,.6);
+    margin-top: .5rem; margin-bottom: 3rem;
+    position: relative; z-index: 2;
+  }
+  @keyframes titlePulse {
+    0%,100% { filter: drop-shadow(0 0 30px rgba(255,215,0,.5)); }
+    50%      { filter: drop-shadow(0 0 60px rgba(255,215,0,.9)); }
+  }
+  .menu-list {
+    list-style: none; display: flex; flex-direction: column; gap: 1rem;
+    position: relative; z-index: 2;
+  }
+  .menu-list li button {
+    font-family: var(--font-hud); font-size: clamp(.85rem, 2vw, 1.1rem);
+    font-weight: 700; letter-spacing: .2em;
+    color: var(--white); background: transparent;
+    border: 2px solid rgba(255,215,0,.3);
+    padding: .75rem 3rem; cursor: pointer;
+    width: 260px; text-align: center;
+    transition: all .2s ease;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .menu-list li button:hover {
+    background: rgba(255,215,0,.15);
+    border-color: var(--gold);
+    color: var(--gold);
+    transform: scale(1.04);
+  }
+  .title-football {
+    font-size: 5rem; margin-bottom: 1.5rem;
+    animation: bounce 2s ease-in-out infinite;
+    position: relative; z-index: 2;
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0) rotate(-15deg); }
+    50%      { transform: translateY(-15px) rotate(5deg); }
+  }
+
+  /* ── PLAY SELECT ── */
+  #playSelectScreen {
+    background: rgba(10,10,20,.97);
+    backdrop-filter: blur(4px);
+  }
+  .play-grid {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem;
+    max-width: 620px; width: 90%;
+  }
+  .play-card {
+    background: var(--bg-panel); border: 2px solid rgba(255,255,255,.1);
+    border-radius: 6px; padding: 1.2rem .8rem;
+    cursor: pointer; text-align: center;
+    transition: all .18s ease;
+  }
+  .play-card:hover, .play-card.selected {
+    border-color: var(--gold);
+    background: rgba(255,215,0,.1);
+    transform: translateY(-2px);
+  }
+  .play-card .play-icon { font-size: 2rem; }
+  .play-card .play-name {
+    font-family: var(--font-hud); font-size: .65rem;
+    letter-spacing: .1em; margin-top: .5rem;
+    color: var(--gold);
+  }
+  .play-card .play-desc {
+    font-size: .75rem; color: rgba(255,255,255,.5);
+    margin-top: .3rem;
+  }
+
+  /* ── HUD ── */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: .5rem 1rem; z-index: 20;
+    pointer-events: none;
+  }
+  .hud-panel {
+    background: var(--hud-bg);
+    border: 1px solid rgba(255,215,0,.25);
+    border-radius: 4px; padding: .4rem .8rem;
+    font-family: var(--font-hud); font-size: .7rem;
+    letter-spacing: .1em;
+  }
+  .hud-score {
+    display: flex; align-items: center; gap: 1.5rem;
+  }
+  .hud-team {
+    text-align: center; min-width: 70px;
+  }
+  .hud-team .team-name { font-size: .55rem; color: rgba(255,255,255,.5); }
+  .hud-team .score { font-size: 1.8rem; font-weight: 900; }
+  .hud-divider { color: rgba(255,255,255,.3); font-size: 1rem; }
+  .hud-center { text-align: center; }
+  .hud-quarter { color: var(--gold); font-size: .65rem; }
+  .hud-clock { font-size: 1.4rem; font-weight: 700; }
+  .hud-down { font-size: .6rem; color: rgba(255,255,255,.6); margin-top: .2rem; }
+  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; }
+  .hud-playclock {
+    font-size: 1.1rem; font-weight: 700;
+    color: var(--accent-red);
+  }
+  .hud-playclock.urgent { animation: clockUrgent .5s ease infinite alternate; }
+  @keyframes clockUrgent { from { color: var(--accent-red); } to { color: #fff; } }
+
+  /* ── BOTTOM CONTROLS GUIDE ── */
+  #controlsHint {
+    position: absolute; bottom: .6rem; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 1.5rem; z-index: 20;
+    pointer-events: none;
+    background: var(--hud-bg); border: 1px solid rgba(255,255,255,.1);
+    border-radius: 4px; padding: .35rem 1rem;
+  }
+  .ctrl-hint {
+    display: flex; align-items: center; gap: .3rem;
+    font-size: .6rem; color: rgba(255,255,255,.5);
+    font-family: var(--font-hud); letter-spacing: .05em;
+  }
+  .ctrl-key {
+    background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3);
+    border-radius: 3px; padding: .1rem .35rem;
+    font-size: .6rem; color: var(--white);
+  }
+
+  /* ── GAME CANVAS ── */
+  #gameCanvas {
+    display: block;
+    position: absolute; inset: 0;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* ── NOTIFICATION TOAST ── */
+  #notif {
+    position: absolute; top: 90px; left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-hud); font-size: 1.2rem;
+    font-weight: 700; letter-spacing: .2em;
+    color: var(--gold); text-align: center;
+    text-shadow: 0 0 20px rgba(255,215,0,.8);
+    pointer-events: none; z-index: 30;
+    opacity: 0; transition: opacity .3s ease;
+  }
+  #notif.visible { opacity: 1; }
+
+  /* ── TOUCHDOWN OVERLAY ── */
+  #tdOverlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: rgba(0,0,0,.6);
+    z-index: 40; pointer-events: none;
+    opacity: 0; transition: opacity .3s ease;
+  }
+  #tdOverlay.visible { opacity: 1; }
+  .td-text {
+    font-family: var(--font-hud); font-size: clamp(3rem, 10vw, 6rem);
+    font-weight: 900; letter-spacing: .1em;
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 40px rgba(255,215,0,.8));
+    animation: tdPulse .5s ease-in-out infinite alternate;
+  }
+  @keyframes tdPulse {
+    from { transform: scale(1); }
+    to   { transform: scale(1.06); }
+  }
+  .td-points {
+    font-family: var(--font-hud); font-size: 1.5rem;
+    color: var(--white); letter-spacing: .3em; margin-top: .5rem;
+  }
+
+  /* ── PAUSE OVERLAY ── */
+  #pauseOverlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,.75); backdrop-filter: blur(3px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 45;
+  }
+  #pauseOverlay h2 {
+    font-family: var(--font-hud); font-size: 2rem;
+    color: var(--gold); letter-spacing: .3em; margin-bottom: 2rem;
+  }
+  .pause-menu { display: flex; flex-direction: column; gap: .8rem; }
+  .pause-btn {
+    font-family: var(--font-hud); font-size: .85rem;
+    letter-spacing: .2em; color: var(--white);
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.2);
+    padding: .7rem 2rem; cursor: pointer;
+    transition: all .18s ease;
+  }
+  .pause-btn:hover { background: rgba(255,215,0,.2); border-color: var(--gold); color: var(--gold); }
+
+  /* ── STATS SCREEN ── */
+  #statsScreen {
+    background: rgba(10,10,20,.98);
+  }
+  .stats-table {
+    border-collapse: collapse; width: 100%; max-width: 500px;
+    font-family: var(--font-hud); font-size: .7rem;
+  }
+  .stats-table th {
+    color: var(--gold); padding: .5rem 1rem;
+    border-bottom: 1px solid rgba(255,215,0,.3);
+    text-align: left; letter-spacing: .1em;
+  }
+  .stats-table td {
+    padding: .4rem 1rem; color: rgba(255,255,255,.8);
+    border-bottom: 1px solid rgba(255,255,255,.05);
+  }
+  .stats-table tr:nth-child(even) td { background: rgba(255,255,255,.03); }
+
+  /* ── TEAM SELECTOR ── */
+  #teamSelectScreen { background: rgba(10,10,20,.98); }
+  .team-grid {
+    display: grid; grid-template-columns: repeat(4,1fr);
+    gap: .8rem; max-width: 700px; width: 90%;
+    max-height: 60vh; overflow-y: auto;
+  }
+  .team-card {
+    background: var(--bg-panel); border: 2px solid rgba(255,255,255,.1);
+    border-radius: 6px; padding: 1rem .5rem;
+    cursor: pointer; text-align: center;
+    transition: all .18s ease;
+  }
+  .team-card:hover, .team-card.picked { border-color: var(--gold); background: rgba(255,215,0,.08); }
+  .team-card .team-logo { font-size: 2.2rem; }
+  .team-card .team-city { font-size: .55rem; color: rgba(255,255,255,.4); margin-top: .3rem; }
+  .team-card .team-title { font-family: var(--font-hud); font-size: .6rem; color: var(--white); }
+
+  /* utility */
+  .screen-title {
+    font-family: var(--font-hud); font-size: clamp(1rem, 3vw, 1.6rem);
+    color: var(--gold); letter-spacing: .3em; margin-bottom: 1.5rem;
+  }
+  .btn-primary {
+    font-family: var(--font-hud); font-size: .85rem; letter-spacing: .2em;
+    color: var(--bg-dark); background: var(--gold);
+    border: none; padding: .75rem 2.5rem; cursor: pointer;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+    transition: all .18s ease; margin-top: 1.5rem;
+  }
+  .btn-primary:hover { background: #FFA500; transform: scale(1.04); }
+  .btn-secondary {
+    font-family: var(--font-hud); font-size: .75rem; letter-spacing: .15em;
+    color: rgba(255,255,255,.6); background: transparent;
+    border: 1px solid rgba(255,255,255,.2);
+    padding: .5rem 1.5rem; cursor: pointer;
+    transition: all .18s ease; margin-top: .5rem;
+  }
+  .btn-secondary:hover { color: var(--white); border-color: var(--white); }
+
+  /* progress bar for play clock */
+  #playClockBar {
+    position: absolute; bottom: 0; left: 0; height: 3px;
+    background: var(--gold); transition: width .1s linear;
+    z-index: 21;
+  }
+
+  /* mini-map / field position indicator */
+  #fieldPos {
+    position: absolute; bottom: 36px; right: 1rem;
+    background: var(--hud-bg); border: 1px solid rgba(255,215,0,.2);
+    border-radius: 3px; padding: 3px 6px;
+    font-family: var(--font-hud); font-size: .55rem;
+    color: rgba(255,255,255,.5); z-index: 20;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="gameWrapper">
+  <canvas id="gameCanvas"></canvas>
+  <div id="playClockBar"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-panel hud-score">
+      <div class="hud-team" id="hudHomeTeam">
+        <div class="team-name" id="hudHomeName">HOME</div>
+        <div class="score" id="hudHomeScore">0</div>
+      </div>
+      <span class="hud-divider">vs</span>
+      <div class="hud-team" id="hudAwayTeam">
+        <div class="team-name" id="hudAwayName">AWAY</div>
+        <div class="score" id="hudAwayScore">0</div>
+      </div>
+    </div>
+    <div class="hud-panel hud-center">
+      <div class="hud-quarter" id="hudQuarter">1ST QUARTER</div>
+      <div class="hud-clock" id="hudClock">15:00</div>
+      <div class="hud-down" id="hudDown">1ST & 10</div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-panel">
+        <div class="hud-playclock" id="hudPlayClock">25</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fieldPos">OWN 25</div>
+
+  <!-- Controls hint -->
+  <div id="controlsHint" id="controlsHintBar">
+    <div class="ctrl-hint"><span class="ctrl-key">WASD</span> Move</div>
+    <div class="ctrl-hint"><span class="ctrl-key">SHIFT</span> Sprint</div>
+    <div class="ctrl-hint"><span class="ctrl-key">SPACE</span> Pass/Snap</div>
+    <div class="ctrl-hint"><span class="ctrl-key">Z</span> Dive</div>
+    <div class="ctrl-hint"><span class="ctrl-key">X</span> Juke/Stiff</div>
+    <div class="ctrl-hint"><span class="ctrl-key">ESC</span> Pause</div>
+  </div>
+
+  <!-- Notification -->
+  <div id="notif"></div>
+  <!-- TD Overlay -->
+  <div id="tdOverlay">
+    <div class="td-text">TOUCHDOWN!</div>
+    <div class="td-points" id="tdTeamName">+6 POINTS</div>
+  </div>
+
+  <!-- ── SCREENS ── -->
+
+  <!-- Title -->
+  <div class="screen" id="titleScreen">
+    <div class="stars"></div>
+    <div class="title-football">🏈</div>
+    <div class="title-logo">GRIDIRON BLITZ</div>
+    <div class="title-sub">ARCADE FOOTBALL</div>
+    <ul class="menu-list">
+      <li><button onclick="G.showScreen('teamSelectScreen')">EXHIBITION</button></li>
+      <li><button onclick="G.showNotImplMsg()">SEASON MODE</button></li>
+      <li><button onclick="G.showNotImplMsg()">FRANCHISE</button></li>
+      <li><button onclick="G.showScreen('practiceMode')">PRACTICE</button></li>
+      <li><button onclick="G.showNotImplMsg()">MULTIPLAYER</button></li>
+    </ul>
+  </div>
+
+  <!-- Team Select -->
+  <div class="screen hidden" id="teamSelectScreen">
+    <div class="screen-title">CHOOSE YOUR TEAM</div>
+    <div style="display:flex;gap:2rem;margin-bottom:1rem;font-size:.7rem;font-family:var(--font-hud);color:rgba(255,255,255,.4);">
+      <span id="selectingLabel">SELECT HOME TEAM</span>
+    </div>
+    <div class="team-grid" id="teamGrid"></div>
+    <div style="display:flex;gap:1rem;">
+      <button class="btn-secondary" onclick="G.showScreen('titleScreen')">← BACK</button>
+      <button class="btn-primary" id="startGameBtn" onclick="G.startExhibition()">KICK OFF →</button>
+    </div>
+  </div>
+
+  <!-- Play Select -->
+  <div class="screen hidden" id="playSelectScreen">
+    <div class="screen-title" id="playSelectTitle">SELECT A PLAY</div>
+    <div class="play-grid" id="playGrid"></div>
+    <div style="margin-top:1rem;display:flex;gap:1rem;">
+      <button class="btn-secondary" onclick="G.cancelPlaySelect()">TIMEOUT</button>
+    </div>
+    <div style="margin-top:.6rem;font-size:.6rem;font-family:var(--font-hud);color:rgba(255,255,255,.3);">
+      CLICK A PLAY OR PRESS 1-6
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div class="screen hidden" id="pauseOverlay">
+    <h2>PAUSED</h2>
+    <div class="pause-menu">
+      <button class="pause-btn" onclick="G.resume()">▶ RESUME</button>
+      <button class="pause-btn" onclick="G.showStatsFromPause()">📊 STATS</button>
+      <button class="pause-btn" onclick="G.restartGame()">↩ RESTART</button>
+      <button class="pause-btn" onclick="G.showScreen('titleScreen');G.resetGame()">🏠 MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="screen hidden" id="statsScreen">
+    <div class="screen-title">GAME STATS</div>
+    <table class="stats-table" id="statsTable"></table>
+    <button class="btn-primary" onclick="G.returnFromStats()">CONTINUE</button>
+  </div>
+
+  <!-- Game Over -->
+  <div class="screen hidden" id="gameOverScreen">
+    <div class="screen-title" id="gameOverTitle">FINAL SCORE</div>
+    <div style="font-family:var(--font-hud);font-size:3rem;font-weight:900;margin:1rem 0;" id="finalScore"></div>
+    <div style="font-family:var(--font-hud);font-size:1rem;color:var(--gold);letter-spacing:.2em;" id="gameOverWinner"></div>
+    <div style="display:flex;gap:1rem;margin-top:2rem;">
+      <button class="btn-secondary" onclick="G.showScreen('titleScreen');G.resetGame()">MAIN MENU</button>
+      <button class="btn-primary" onclick="G.restartGame()">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
